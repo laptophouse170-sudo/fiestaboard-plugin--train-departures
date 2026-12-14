@@ -17,7 +17,8 @@ BODY = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"
 <soap:Body><ldb:GetDepartureBoardRequest><ldb:numRows>10</ldb:numRows>
 <ldb:crs>{crs}</ldb:crs>{flt}</ldb:GetDepartureBoardRequest></soap:Body>
 </soap:Envelope>"""
-LABELS = {"GLQ": "QST", "GLC": "CEN", "GCL": "CEN"}
+LABELS = {"GLQ": "Q", "GLC": "C", "GCL": "C"}
+GREEN, RED = "{66}", "{63}"   # each shows as one coloured tile
 
 
 def local(el):
@@ -46,11 +47,11 @@ def departures(token, station, code):
 
 def status(etd):
     if etd == "On time":
-        return "OK"
+        return GREEN
     if etd == "Cancelled":
-        return "CXL"
+        return RED
     if ":" in etd:
-        return etd          # new expected time
+        return etd.replace(":", "")   # new expected time
     return "LATE"           # "Delayed", no estimate
 
 
@@ -89,7 +90,7 @@ class TrainDeparturesPlugin(PluginBase):
             h, m = map(int, t[0].split(":"))
             return (h * 60 + m - now_min + 120) % 1440
 
-        lines = [f"{std} {dest} {status(etd)}"[:15]
+        lines = [f"{std.replace(':', '')} {dest} {status(etd)}"
                  for std, dest, etd in sorted(trains.values(), key=order)[:3]]
         if not lines:
             if errors:
