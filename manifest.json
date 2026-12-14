@@ -1,13 +1,13 @@
 {
   "id": "train_departures",
   "name": "Train Departures",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Next three trains from a chosen UK station",
   "author": "Bob",
   "settings_schema": {
     "type": "object",
     "properties": {
-      "api_key": {"type": "string", "title": "Rail Data Marketplace consumer key"},
+      "api_key": {"type": "string", "title": "National Rail OpenLDBWS token"},
       "station": {"type": "string", "title": "Departure station code", "default": "HYN", "minLength": 3, "maxLength": 3},
       "destinations": {"type": "string", "title": "Destination codes (comma separated, or ANY)", "default": "GLQ,GLC"},
       "refresh_seconds": {"type": "integer", "title": "Refresh (seconds)", "default": 60, "minimum": 30}

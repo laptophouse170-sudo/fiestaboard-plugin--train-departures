@@ -1,15 +1,47 @@
-"""Next three trains from a chosen station (National Rail Live Departure Board)."""
+"""Next three trains from a chosen station (National Rail OpenLDBWS)."""
 import re
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import requests
+from xml.sax.saxutils import escape
 
 from src.plugins.base import PluginBase, PluginResult
 
-URL = ("https://api1.raildata.org.uk/1010-live-departure-board-dep1_2/"
-       "LDBWS/api/20220120/GetDepartureBoard/")
+URL = "https://lite.realtime.nationalrail.co.uk/OpenLDBWS/ldb11.asmx"
+BODY = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"
+ xmlns:typ="http://thalesgroup.com/RTTI/2013-11-28/Token/types"
+ xmlns:ldb="http://thalesgroup.com/RTTI/2017-10-01/ldb/">
+<soap:Header><typ:AccessToken><typ:TokenValue>{token}</typ:TokenValue></typ:AccessToken></soap:Header>
+<soap:Body><ldb:GetDepartureBoardRequest><ldb:numRows>10</ldb:numRows>
+<ldb:crs>{crs}</ldb:crs>{flt}</ldb:GetDepartureBoardRequest></soap:Body>
+</soap:Envelope>"""
 LABELS = {"GLQ": "QST", "GLC": "CEN", "GCL": "CEN"}
+
+
+def local(el):
+    return el.tag.rsplit("}", 1)[-1]
+
+
+def departures(token, station, code):
+    """Return (serviceID, std, etd, destination code) for each train."""
+    flt = "" if code == "ANY" else (
+        f"<ldb:filterCrs>{code}</ldb:filterCrs><ldb:filterType>to</ldb:filterType>")
+    r = requests.post(
+        URL, data=BODY.format(token=escape(token), crs=station, flt=flt),
+        headers={"Content-Type": "application/soap+xml; charset=utf-8"},
+        timeout=10)
+    r.raise_for_status()
+    out = []
+    for group in ET.fromstring(r.content).iter():
+        if local(group) != "trainServices":
+            continue
+        for service in group:
+            f = {local(c): c for c in service}
+            dest = next(e.text for e in f["destination"].iter() if local(e) == "crs")
+            out.append((f["serviceID"].text, f["std"].text, f["etd"].text, dest))
+    return out
 
 
 def status(etd):
@@ -42,19 +74,12 @@ class TrainDeparturesPlugin(PluginBase):
 
         trains, errors = {}, []
         for code in codes:
-            params = {"numRows": 10}
-            if code != "ANY":
-                params.update(filterCrs=code, filterType="to")
             try:
-                r = requests.get(URL + station, headers={"x-apikey": key},
-                                 params=params, timeout=10)
-                r.raise_for_status()
-                for s in r.json().get("trainServices") or []:
-                    dest = s["destination"][0]["crs"] if code == "ANY" else code
-                    trains.setdefault(s["serviceID"],
-                                      (s["std"], LABELS.get(dest, dest), s["etd"]))
-            except (requests.RequestException, ValueError,
-                    KeyError, IndexError) as e:
+                for sid, std, etd, final in departures(key.strip(), station, code):
+                    dest = final if code == "ANY" else code
+                    trains.setdefault(sid, (std, LABELS.get(dest, dest), etd))
+            except (requests.RequestException, ET.ParseError,
+                    KeyError, StopIteration) as e:
                 errors.append(f"{code}: {e}")
 
         now = datetime.now(ZoneInfo("Europe/London"))

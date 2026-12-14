@@ -1,7 +1,7 @@
 # Train Departures for FiestaBoard
 Shows the next three trains from a UK station.
 
-Needs a free consumer key for "Live Departure Board" from https://raildata.org.uk.
+Needs a National Rail OpenLDBWS access token.
 Enter it in FiestaBoard only; never commit it.
 
 Settings: departure station code (e.g. HYN); destination codes (e.g. GLQ,GLC, or ANY).
