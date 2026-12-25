@@ -58,7 +58,7 @@ def status(etd):
 class TrainDeparturesPlugin(PluginBase):
     @property
     def plugin_id(self):
-        return "train_departures"
+        return "home_train_departures"
 
     def fetch_data(self) -> PluginResult:
         key = self.config.get("api_key")
