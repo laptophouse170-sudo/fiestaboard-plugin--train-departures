@@ -1,5 +1,5 @@
 {
-  "id": "home_train_departures",
+  "id": "train_departures",
   "name": "home train departures",
   "version": "1.2.0",
   "description": "Next three trains from a chosen UK station",
