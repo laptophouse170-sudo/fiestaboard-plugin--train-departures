@@ -90,8 +90,9 @@ class TrainDeparturesPlugin(PluginBase):
             h, m = map(int, t[0].split(":"))
             return (h * 60 + m - now_min + 120) % 1440
 
+        ordered = sorted(trains.values(), key=order)
         lines = [f"{std.replace(':', '')} {dest} {status(etd)}"
-                 for std, dest, etd in sorted(trains.values(), key=order)[:3]]
+                 for std, dest, etd in ordered[:3]]
         if not lines:
             if errors:
                 return PluginResult(available=False, error="; ".join(errors))
@@ -99,4 +100,10 @@ class TrainDeparturesPlugin(PluginBase):
         lines += [""] * (3 - len(lines))
         data = {f"train_{i}": line for i, line in enumerate(lines, 1)}
         data["station"] = station
+        # Next train to each terminus, read by the Local Transport plugin.
+        for name, label in (("glq", "Q"), ("glc", "C")):
+            data[name] = next(
+                (f"{label}{std.replace(':', '')}{status(etd)}"
+                 for std, dest, etd in ordered if dest == label),
+                f"{label}----")
         return PluginResult(available=True, data=data, formatted_lines=lines)
