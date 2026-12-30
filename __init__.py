@@ -90,7 +90,14 @@ class TrainDeparturesPlugin(PluginBase):
             h, m = map(int, t[0].split(":"))
             return (h * 60 + m - now_min + 120) % 1440
 
-        ordered = sorted(trains.values(), key=order)
+        walk = int(self.config.get("walk_minutes", 12))
+
+        def catchable(t):  # leaves no sooner than the walk to the station
+            std, _, etd = t
+            h, m = map(int, (etd if ":" in etd else std).split(":"))
+            return (h * 60 + m - now_min + 720) % 1440 - 720 >= walk
+
+        ordered = [t for t in sorted(trains.values(), key=order) if catchable(t)]
         lines = [f"{std.replace(':', '')} {dest} {status(etd)}"
                  for std, dest, etd in ordered[:3]]
         if not lines:

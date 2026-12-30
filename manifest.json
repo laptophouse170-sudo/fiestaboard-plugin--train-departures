@@ -1,7 +1,7 @@
 {
   "id": "train_departures",
   "name": "home train departures",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Next three trains from a chosen UK station",
   "author": "Bob",
   "settings_schema": {
@@ -28,6 +28,13 @@
         "title": "Refresh (seconds)",
         "default": 60,
         "minimum": 30
+      },
+      "walk_minutes": {
+        "type": "integer",
+        "title": "Walk to station (minutes)",
+        "default": 12,
+        "minimum": 0,
+        "maximum": 60
       }
     },
     "required": [
